@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>MS-API Composición – Evaluación de Riesgo Distrital</title>
+
+  <!-- Leaflet CSS (para el mapa) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f4f5fb;
+      color: #1f2933;
+    }
+
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 26px;
+    }
+
+    .subtitle {
+      color: #6b7280;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      margin-bottom: 16px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 2fr 1.3fr 1.3fr 1.5fr 1.5fr;
+      gap: 12px;
+      align-items: end;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    select,
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      outline: none;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.3);
+    }
+
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: white;
+      cursor: pointer;
+      background: linear-gradient(135deg, #6366f1, #9333ea);
+      box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 32px rgba(99, 102, 241, 0.45);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 2fr 2fr 1.4fr;
+      gap: 12px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
+    .metric-main {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .metric-extra {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-small {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .badge-blanco {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .badge-amarillo {
+      background: #fef9c3;
+      color: #854d0e;
+    }
+
+    .badge-naranja {
+      background: #ffedd5;
+      color: #9a3412;
+    }
+
+    .badge-rojo {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .layout-main {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    #map {
+      width: 100%;
+      height: 380px;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .table-wrapper {
+      max-height: 380px;
+      overflow: auto;
+      border-radius: 16px;
+      border: 1px solid #e5e7eb;
+      background: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead {
+      background: #f9fafb;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    th,
+    td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #f9fafb;
+    }
+
+    .status-text {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 6px;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    @media (max-width: 960px) {
+      .controls-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .layout-main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <div>
+      <h1>MS-API Composición – Evaluación de Riesgo Distrital</h1>
+      <p class="subtitle">
+        Servicio compuesto que integra información sísmica y calcula el índice de riesgo por distrito.
+      </p>
+    </div>
+
+    <!-- Panel de filtros -->
+    <div class="card">
+      <div class="controls-row">
+        <div>
+          <label>Distrito (UBIGEO)</label>
+          <select id="ubigeo">
+            <option value="150101">150101 – Lima</option>
+            <option value="150102">150102 – Ancón</option>
+            <option value="150103">150103 – Ate</option>
+            <option value="150104">150104 – Barranco</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Ventana de tiempo (horas)</label>
+          <input id="hours" type="number" value="24" min="1" />
+        </div>
+
+        <div>
+          <label>Magnitud mínima</label>
+          <input id="minMag" type="number" value="3.5" step="0.1" />
+        </div>
+
+        <div>
+          <label>&nbsp;</label>
+          <span class="badge badge-small badge-blanco">Fuente: MS-API Composición</span>
+        </div>
+
+        <div>
+          <label>&nbsp;</label>
+          <button id="btnCalcular">Calcular riesgo compuesto</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Métricas principales -->
+    <div class="card">
+      <div class="metrics-grid">
+        <!-- Riesgo -->
+        <div>
+          <div class="metric-label">Riesgo actual</div>
+          <div class="metric-main">
+            <span id="riskValue">0.0</span> / 100
+          </div>
+          <div class="metric-extra" id="riskText">
+            A la espera de consulta…
+          </div>
+        </div>
+
+        <!-- Nivel de alerta -->
+        <div>
+          <div class="metric-label">Nivel de alerta</div>
+          <div class="metric-main">
+            <span id="alertLevelBadge" class="badge badge-blanco">BLANCO</span>
+          </div>
+          <div class="metric-extra">
+            Nivel calculado a partir del puntaje de riesgo compuesto.
+          </div>
+        </div>
+
+        <!-- Conteo de sismos -->
+        <div>
+          <div class="metric-label">Sismos considerados</div>
+          <div class="metric-main" id="quakesCount">0</div>
+          <div class="metric-extra">
+            Eventos sísmicos utilizados en el cálculo.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layout mapa + tabla -->
+    <div class="layout-main">
+      <div class="card" style="padding: 0;">
+        <div id="map"></div>
+      </div>
+
+      <div class="card" style="padding: 0;">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha/hora (UTC)</th>
+                <th>Mag</th>
+                <th>Prof (km)</th>
+                <th>Lat</th>
+                <th>Lon</th>
+              </tr>
+            </thead>
+            <tbody id="quakesTableBody">
+              <!-- filas dinámicas -->
+            </tbody>
+          </table>
+        </div>
+        <div class="status-text" id="statusText">
+          No se ha realizado ninguna consulta aún.
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      MS-API Composición expone el endpoint REST <code>/api/v1/risk</code> que integra datos de
+      servicios atómicos y devuelve un JSON con el índice de riesgo, nivel de alerta y sismos considerados.
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    // 👉 IMPORTANTE: si cambias el puerto del backend, actualiza esta URL
+    const COMPOSITION_API_BASE = "http://localhost:3004/api/v1/risk";
+
+    let map;
+    let quakesLayer;
+
+    function initMap() {
+      map = L.map("map").setView([-12.05, -77.05], 7);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "&copy; OpenStreetMap contributors",
+      }).addTo(map);
+
+      quakesLayer = L.layerGroup().addTo(map);
+    }
+
+    function formatDate(ts) {
+      if (!ts) return "-";
+      try {
+        const d = new Date(ts);
+        return d.toISOString().replace("T", " ").replace("Z", "");
+      } catch {
+        return ts;
+      }
+    }
+
+    function updateUI(data) {
+      // Actualizar métricas
+      document.getElementById("riskValue").textContent =
+        typeof data.risk === "number" ? data.risk.toFixed(1) : data.risk;
+
+      const alertLevel = (data.alertLevel || "BLANCO").toUpperCase();
+      const alertBadge = document.getElementById("alertLevelBadge");
+
+      // Reset clases
+      alertBadge.className = "badge";
+
+      if (alertLevel === "ROJO") {
+        alertBadge.classList.add("badge-rojo");
+        document.getElementById("riskText").textContent =
+          "Riesgo muy alto. Se recomienda revisión inmediata de planes de contingencia.";
+      } else if (alertLevel === "NARANJA") {
+        alertBadge.classList.add("badge-naranja");
+        document.getElementById("riskText").textContent =
+          "Riesgo elevado por sismos recientes. Mantener estado de alerta.";
+      } else if (alertLevel === "AMARILLO") {
+        alertBadge.classList.add("badge-amarillo");
+        document.getElementById("riskText").textContent =
+          "Riesgo moderado. Se sugiere seguimiento y preparación preventiva.";
+      } else {
+        alertBadge.classList.add("badge-blanco");
+        document.getElementById("riskText").textContent =
+          "Riesgo bajo con la información disponible. Continuar monitoreo.";
+      }
+
+      alertBadge.textContent = alertLevel;
+
+      const quakes = data.quakes || [];
+      document.getElementById("quakesCount").textContent = quakes.length;
+
+      // Actualizar tabla
+      const tbody = document.getElementById("quakesTableBody");
+      tbody.innerHTML = "";
+
+      quakes.forEach((q) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${formatDate(q.ts)}</td>
+          <td>${q.mag?.toFixed ? q.mag.toFixed(1) : q.mag}</td>
+          <td>${q.depthKm}</td>
+          <td>${q.lat}</td>
+          <td>${q.lon}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Actualizar mapa
+      quakesLayer.clearLayers();
+      const bounds = [];
+
+      quakes.forEach((q) => {
+        if (q.lat != null && q.lon != null) {
+          const marker = L.circleMarker([q.lat, q.lon], {
+            radius: 6,
+          }).bindPopup(
+            `<b>Mag:</b> ${q.mag}<br/><b>Prof:</b> ${q.depthKm} km<br/><b>Fecha:</b> ${formatDate(
+              q.ts
+            )}`
+          );
+          marker.addTo(quakesLayer);
+          bounds.push([q.lat, q.lon]);
+        }
+      });
+
+      if (bounds.length > 0) {
+        map.fitBounds(bounds, { padding: [20, 20] });
+      } else {
+        // Vista por defecto sobre Lima
+        map.setView([-12.05, -77.05], 7);
+      }
+
+      document.getElementById("statusText").textContent =
+        quakes.length === 0
+          ? "No se encontraron sismos para los filtros seleccionados."
+          : "Se muestran los sismos utilizados en el cálculo de riesgo compuesto.";
+    }
+
+    async function calcularRiesgo() {
+      const ubigeo = document.getElementById("ubigeo").value;
+      const hours = document.getElementById("hours").value || 24;
+      const minMag = document.getElementById("minMag").value || 0;
+
+      document.getElementById("statusText").textContent =
+        "Consultando MS-API Composición…";
+
+      const url = `${COMPOSITION_API_BASE}?ubigeo=${encodeURIComponent(
+        ubigeo
+      )}&hours=${encodeURIComponent(hours)}&minMag=${encodeURIComponent(
+        minMag
+      )}`;
+
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) {
+          throw new Error(`Error HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        updateUI(data);
+      } catch (err) {
+        console.error(err);
+        document.getElementById("statusText").textContent =
+          "Ocurrió un error al consultar el servicio de composición.";
+        alert("No se pudo consultar el MS-API Composición. Revisa que esté ejecutándose.");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initMap();
+      document
+        .getElementById("btnCalcular")
+        .addEventListener("click", calcularRiesgo);
+    });
+  </script>
+</body>
+</html>
